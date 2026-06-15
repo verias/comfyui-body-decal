@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.pyo
+
+.vscode/
+.idea/
+
+*.log
+
+examples/*.psd
+examples/*.xcf
+
+.DS_Store
+Thumbs.db
