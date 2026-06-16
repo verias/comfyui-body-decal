@@ -282,6 +282,15 @@ Provides maximum flexibility and customization.
 
 ---
 
+## Text and Logo Examples
+
+### Text Example
+![Text Example](examples/example_1.png)
+
+### Text and Logo Examples
+![Text and Logo Example](examples/example_2.png)
+---
+
 # Installation
 
 Navigate to your ComfyUI custom_nodes directory:
