@@ -68,6 +68,20 @@ class BodyDecalComposite:
             blend_mode = composite_preset.get("blend_mode", blend_mode)
             opacity = composite_preset.get("opacity", opacity)   
 
+        overlay_rgba = tensor_to_pil(decal_layer).convert("RGBA")
+
+        overlay_rgb = np.asarray(
+            overlay_rgba.convert("RGB")
+        ).astype(np.float32) / 255.0
+
+        overlay_alpha = (
+            np.asarray(overlay_rgba)[:, :, 3]
+            .astype(np.float32)
+            / 255.0
+        )
+
+        final_mask *= overlay_alpha
+        
         final_mask = np.clip(final_mask * opacity, 0.0, 1.0)
         alpha_3 = final_mask[:, :, None]
 

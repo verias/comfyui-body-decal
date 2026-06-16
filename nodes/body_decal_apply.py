@@ -1,7 +1,7 @@
 import math
 import numpy as np
 import torch
-from PIL import Image, ImageFilter, ImageDraw
+from PIL import Image, ImageFilter, ImageDraw, ImageOps
 
 from ..utils.image import tensor_to_pil, pil_to_tensor, pil_mask_to_comfy_mask, resize_mask_array
 from ..utils.pose import (
@@ -257,6 +257,7 @@ class BodyDecalApply:
                 "clip_mask": ("MASK",),
                 "depth_map":  ("IMAGE",),
                 "displacement_map": ("IMAGE",),
+                "decal_alpha_mask": ("MASK",),
             }
         }
 
@@ -316,6 +317,7 @@ class BodyDecalApply:
         clip_mask=None,
         displacement_map=None,
         depth_map=None,
+        decal_alpha_mask=None,
     ):
         base_pil = tensor_to_pil(image).convert("RGBA")
         decal_pil = tensor_to_pil(decal).convert("RGBA")
@@ -401,12 +403,40 @@ class BodyDecalApply:
             Image.Resampling.LANCZOS,
         )
 
+        source_alpha = None
+
+        if decal_alpha_mask is not None:
+            source_alpha_arr = decal_alpha_mask[0].detach().cpu().numpy().astype(np.float32)
+
+            source_alpha_arr = 1.0 - source_alpha_arr
+            
+            source_alpha_img = Image.fromarray(
+                np.clip(source_alpha_arr * 255, 0, 255).astype(np.uint8),
+                "L",
+            )
+
+            source_alpha_img = source_alpha_img.resize(
+                (target_w, target_h),
+                Image.Resampling.LANCZOS,
+            )
+
+            source_alpha = source_alpha_img        
+
         decal_rgba = apply_alpha_mode(
             decal_rgba,
             alpha_mode=alpha_mode,
             threshold=alpha_threshold,
             softness=alpha_softness,
         )
+
+        if alpha_mode == "use_image_alpha" and source_alpha is not None:
+            decal_rgba.putalpha(source_alpha)
+
+        # Preserve source PNG alpha when using image alpha mode.
+        #if alpha_mode == "use_image_alpha":
+         #   decal_rgba.putalpha(
+          #      decal_rgba.getchannel("A")
+           # )
 
         if warp_mode == "perspective_quad":
             overlay_canvas = warp_rgba_to_quad(
